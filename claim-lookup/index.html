@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1249a0">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="北京航空航天大学蓝天志愿者协会 2026「你的心愿我来圆」认领信息查询">
+  <title>你的心愿我来圆 · 心愿认领查询</title>
+  <link rel="stylesheet" href="style.css?v=1">
+  <script defer src="lookup.js?v=1"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap masthead">
+      <p class="organization">北京航空航天大学蓝天志愿者协会</p>
+      <h1>你的心愿我来圆</h1>
+      <p class="subtitle">2026 心愿认领查询</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <form class="query" id="query" novalidate>
+      <label for="claimant">输入你认领时填写的姓名</label>
+      <div class="query-row">
+        <input id="claimant" type="text" placeholder="请输入姓名" maxlength="80" autocomplete="off" required>
+        <button class="search" type="submit">查询</button>
+      </div>
+      <details id="code-panel">
+        <summary>手动填写查询码</summary>
+        <label class="code-label" for="code">协会私发的查询码</label>
+        <input id="code" type="text" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴查询码">
+      </details>
+    </form>
+    <p class="status" id="status" role="status" aria-live="polite">请使用协会私发给你的专属链接，或填写查询码。</p>
+    <section id="results" aria-label="认领记录" hidden>
+      <div class="results-head">
+        <h2 id="result-title">查询结果</h2>
+        <button type="button" id="clear">清除结果</button>
+      </div>
+      <ul id="items" class="records"></ul>
+      <p class="reminder">准备礼物时请核对心愿编号。如有疑问，联系协会志愿者。</p>
+    </section>
+    <noscript><p class="status">请在支持 JavaScript 的浏览器中打开查询页。</p></noscript>
+  </main>
+  <footer class="wrap">
+    <p>查询结果用于礼物收集核对，请妥善保管专属链接和查询码。</p>
+    <a href="../">返回心愿展示页</a>
+  </footer>
+</body>
+</html>
