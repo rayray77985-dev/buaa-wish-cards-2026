@@ -70,9 +70,6 @@ button { cursor: pointer; }
 }
 .search:disabled { opacity: .75; cursor: wait; }
 :focus-visible { outline: 3px solid #4d83d2; outline-offset: 3px; }
-details { margin-top: .8rem; }
-summary { color: var(--blue); cursor: pointer; width: fit-content; padding: .35rem 0; font-size: .9rem; }
-.code-label { margin: .55rem 0 .45rem; font-size: .9rem; }
 .status, .reminder { margin: 1rem .15rem; color: var(--muted); line-height: 1.65; }
 .status:empty { display: none; }
 .status[data-error="true"] { color: #8d3023; }
@@ -84,6 +81,8 @@ h2 { font-size: 1.05rem; margin: 0; overflow-wrap: anywhere; }
 .record-top { display: flex; justify-content: space-between; flex-wrap: wrap; column-gap: .8rem; row-gap: .25rem; }
 .number { color: var(--blue); font-weight: 770; letter-spacing: .055em; font-variant-numeric: tabular-nums; }
 .meta { color: var(--muted); font-size: .9rem; }
+.child { color: #152b48; font-size: 1rem; }
+.school { color: var(--muted); font-size: .875rem; margin: .55rem 0 0; }
 .gift { margin: .52rem 0 0; font-size: 1.15rem; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
 .record-note { color: #864625; font-size: .9rem; line-height: 1.55; margin: .6rem 0 0; }
 .reminder { font-size: .9rem; }

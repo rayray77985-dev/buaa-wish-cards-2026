@@ -2,20 +2,16 @@
 
 const form = document.querySelector("#query");
 const claimantInput = document.querySelector("#claimant");
-const codeInput = document.querySelector("#code");
-const codePanel = document.querySelector("#code-panel");
 const submitButton = form.querySelector(".search");
 const status = document.querySelector("#status");
 const results = document.querySelector("#results");
 const items = document.querySelector("#items");
 const resultTitle = document.querySelector("#result-title");
 const encoder = new TextEncoder();
-const tokenPattern = /^[A-Za-z0-9_-]{22}$/;
-const params = new URLSearchParams(location.hash.slice(1));
-let linkCode = params.get("code") || "";
 let queryVersion = 0;
 
-if (params.has("code")) {
+// Old private links can still open the common lookup page.
+if (new URLSearchParams(location.hash.slice(1)).has("code")) {
   history.replaceState(null, "", location.pathname + location.search);
 }
 
@@ -29,39 +25,17 @@ function clearResults() {
   items.replaceChildren();
 }
 
-function initialStatus() {
-  setStatus(linkCode ? "已打开专属链接，请输入认领时填写的姓名。" : "请使用协会私发给你的专属链接，或填写查询码。");
-}
-
 function normalizeName(value) {
   return value.normalize("NFKC").replace(/[\s\u0085\u001c-\u001f]+/g, "");
 }
 
-function digest(domain, code, name) {
-  return crypto.subtle.digest("SHA-256", encoder.encode(`wish-claim-v1:${domain}:${code}:${name}`));
-}
-
-function hex(bytes) {
-  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function decode(value) {
-  return Uint8Array.from(atob(value), char => char.charCodeAt(0));
-}
-
-async function lookup(name, code) {
-  const [id, keyBytes] = await Promise.all([
-    digest("id", code, name),
-    digest("key", code, name)
-  ]);
-  const response = await fetch("records.json?v=1", {cache: "no-store", credentials: "omit"});
+async function lookup(name) {
+  const id = await crypto.subtle.digest("SHA-256", encoder.encode(`wish-claim-2026:${name}`));
+  const key = Array.from(new Uint8Array(id), byte => byte.toString(16).padStart(2, "0")).join("");
+  const response = await fetch("claims-by-name.json?v=20261209-name", {cache: "no-store", credentials: "omit"});
   if (!response.ok) throw new Error("records unavailable");
-  const entry = (await response.json())[hex(id)];
-  if (!entry) return null;
-  const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"]);
-  const plaintext = await crypto.subtle.decrypt({name: "AES-GCM", iv: decode(entry.iv)}, key, decode(entry.data));
-  const record = JSON.parse(new TextDecoder().decode(plaintext));
-  return record.name === name ? record.wishes : null;
+  const {byName, wishes} = await response.json();
+  return (byName[key] || []).map(number => wishes[number]);
 }
 
 function make(tag, className, value) {
@@ -71,38 +45,33 @@ function make(tag, className, value) {
   return node;
 }
 
-function showWishes(wishes) {
+function showWishes(name, wishes) {
   for (const wish of wishes) {
     const card = make("li", "record", "");
     const top = make("div", "record-top", "");
-    top.append(make("span", "number", `NO.${wish.number}`), make("span", "meta", [wish.school, wish.grade].filter(Boolean).join(" · ")));
-    card.append(top, make("p", "gift", wish.gift));
+    const meta = make("span", "meta", "");
+    meta.append(make("strong", "child", wish.child), document.createTextNode(` · ${wish.grade}`));
+    top.append(make("span", "number", `NO.${wish.number}`), meta);
+    card.append(top, make("p", "gift", wish.gift), make("p", "school", wish.school));
     if (wish.review) card.append(make("p", "record-note", "这个编号有多条认领记录，准备礼物前请先联系协会核对。"));
     items.append(card);
   }
-  resultTitle.textContent = `本次查到 ${wishes.length} 份心愿`;
+  resultTitle.textContent = `${name} 共认领 ${wishes.length} 份心愿`;
   results.hidden = false;
-  setStatus(`已查到 ${wishes.length} 份心愿。`);
+  setStatus("");
 }
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
   clearResults();
   const name = normalizeName(claimantInput.value);
-  const code = codeInput.value.trim() || linkCode;
   if (!name) {
     setStatus("请输入你认领时填写的姓名。", true);
     claimantInput.focus();
     return;
   }
-  if (!tokenPattern.test(code)) {
-    codePanel.open = true;
-    codeInput.focus();
-    setStatus("请打开协会私发的专属链接，或粘贴完整查询码。", true);
-    return;
-  }
   if (!globalThis.crypto?.subtle) {
-    setStatus("当前浏览器暂不支持查询。请用 Safari 或其他较新的浏览器打开专属链接。", true);
+    setStatus("当前浏览器暂不支持查询，请用 Safari 或其他较新的浏览器打开。", true);
     return;
   }
 
@@ -110,13 +79,13 @@ form.addEventListener("submit", async event => {
   submitButton.disabled = true;
   setStatus("正在查询…");
   try {
-    const wishes = await lookup(name, code);
+    const wishes = await lookup(name);
     if (version !== queryVersion) return;
     if (!wishes?.length) {
-      setStatus("未找到匹配的认领记录。请核对姓名和专属链接，或联系协会志愿者。", true);
+      setStatus("未找到匹配的认领记录。请核对填表姓名，或联系协会志愿者。", true);
       return;
     }
-    showWishes(wishes);
+    showWishes(name, wishes);
   } catch {
     if (version === queryVersion) setStatus("暂时无法加载认领记录，请稍后重试。", true);
   } finally {
@@ -128,15 +97,13 @@ form.addEventListener("input", () => {
   queryVersion++;
   submitButton.disabled = false;
   clearResults();
-  initialStatus();
+  setStatus("");
 });
 
 document.querySelector("#clear").addEventListener("click", () => {
   form.reset();
-  linkCode = "";
-  codePanel.open = false;
   clearResults();
-  initialStatus();
+  setStatus("");
   claimantInput.focus();
 });
 
@@ -145,7 +112,5 @@ window.addEventListener("pagehide", () => {
   form.reset();
   submitButton.disabled = false;
   clearResults();
-  initialStatus();
+  setStatus("");
 });
-
-initialStatus();
